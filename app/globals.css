@@ -104,6 +104,34 @@ input:focus-visible {
   -webkit-line-clamp: 2;
 }
 
+.dashboard-input {
+  min-height: 2.75rem;
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+  padding: 0.75rem 0.875rem;
+  color: white;
+  outline: none;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease;
+}
+
+.dashboard-input:focus {
+  border-color: rgba(125, 211, 252, 0.65);
+  background: rgba(255, 255, 255, 0.075);
+}
+
+.dashboard-input::placeholder {
+  color: rgba(255, 255, 255, 0.32);
+}
+
+.dashboard-input option {
+  background: #10131d;
+  color: white;
+}
+
 @keyframes float-window {
   0%,
   100% {

@@ -7,6 +7,11 @@ const privateApiPrefixes = [
   "/api/component/create",
   "/api/component/update",
   "/api/component/delete",
+  "/api/components/create",
+  "/api/components/preview",
+  "/api/components/publish",
+  "/api/components/user",
+  "/api/components/",
 ];
 
 const adminPrefixes = ["/admin", "/api/admin"];

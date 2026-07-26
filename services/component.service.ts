@@ -4,7 +4,9 @@ import { ComponentRepository } from "@/repositories/component.repository";
 import { UserRepository } from "@/repositories/user.repository";
 import type {
   ComponentListInput,
+  ComponentPreviewInput,
   CreateComponentInput,
+  PublishComponentInput,
   SearchInput,
   UpdateComponentInput,
 } from "@/validators/component.validator";
@@ -20,12 +22,28 @@ function sanitizeComponentInput<T extends CreateComponentInput | UpdateComponent
     description: input.description ? sanitizeText(input.description) : input.description,
     category: input.category ? sanitizeText(input.category) : input.category,
     framework: input.framework ? sanitizeText(input.framework) : input.framework,
+    subcategory: input.subcategory ? sanitizeText(input.subcategory) : input.subcategory,
+    styling: input.styling ? sanitizeText(input.styling) : input.styling,
     tags: input.tags ? normalizeStringArray(input.tags) : input.tags,
     dependencies: input.dependencies ? normalizeStringArray(input.dependencies) : input.dependencies,
     seoTitle: input.seoTitle ? sanitizeText(input.seoTitle) : input.seoTitle,
     seoDescription: input.seoDescription ? sanitizeText(input.seoDescription) : input.seoDescription,
     seoKeywords: input.seoKeywords ? normalizeStringArray(input.seoKeywords) : input.seoKeywords,
   };
+}
+
+function detectDependencies(input: Partial<CreateComponentInput | UpdateComponentInput | ComponentPreviewInput>) {
+  const source = [
+    input.reactCode,
+    input.nextCode,
+    input.typescriptCode,
+    input.javascriptCode,
+    input.tailwindCode,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const detected = Array.from(source.matchAll(/from\s+["']([^."'][^"']*)["']/g)).map((match) => match[1]);
+  return [...new Set([...(input.dependencies ?? []), ...detected].filter(Boolean))];
 }
 
 export class ComponentService {
@@ -52,9 +70,10 @@ export class ComponentService {
       slug,
       uniqueName,
       tags: sanitized.tags ?? [],
-      dependencies: sanitized.dependencies ?? [],
       seoKeywords: sanitized.seoKeywords ?? [],
-      published: sanitized.published ?? true,
+      dependencies: detectDependencies(sanitized),
+      published: sanitized.published ?? false,
+      draft: sanitized.draft ?? !sanitized.published,
       featured: sanitized.featured ?? false,
     });
 
@@ -77,7 +96,12 @@ export class ComponentService {
       throw new ApiError(403, "You can only update your own components.");
     }
 
-    return ComponentRepository.updateById(componentId, sanitizeComponentInput(input));
+    const sanitized = sanitizeComponentInput(input);
+
+    return ComponentRepository.updateById(componentId, {
+      ...sanitized,
+      dependencies: detectDependencies(sanitized),
+    });
   }
 
   static async delete(componentId: string, userId: string) {
@@ -131,6 +155,50 @@ export class ComponentService {
   static async getUserComponents(userId: string) {
     assertObjectId(userId, "userId");
     return ComponentRepository.findByUserId(userId);
+  }
+
+  static async getOwnedComponent(componentId: string, userId: string) {
+    assertObjectId(componentId, "component id");
+    assertObjectId(userId, "userId");
+
+    const component = await ComponentRepository.findById(componentId);
+
+    if (!component) {
+      throw new ApiError(404, "Component not found.");
+    }
+
+    if (component.userId.toString() !== userId) {
+      throw new ApiError(403, "You can only view your own unpublished components.");
+    }
+
+    return ComponentRepository.findByIdPopulated(componentId);
+  }
+
+  static async publish(userId: string, input: PublishComponentInput) {
+    assertObjectId(input.id, "component id");
+    assertObjectId(userId, "userId");
+
+    const component = await ComponentRepository.findById(input.id);
+
+    if (!component) {
+      throw new ApiError(404, "Component not found.");
+    }
+
+    if (component.userId.toString() !== userId) {
+      throw new ApiError(403, "You can only publish your own components.");
+    }
+
+    return ComponentRepository.updateById(input.id, {
+      published: input.published,
+      draft: !input.published,
+    });
+  }
+
+  static async preview(input: ComponentPreviewInput) {
+    return {
+      ...input,
+      dependencies: detectDependencies(input),
+    };
   }
 
   static async search(input: SearchInput) {

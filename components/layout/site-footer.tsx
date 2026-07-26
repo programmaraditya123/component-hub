@@ -1,6 +1,18 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const appShellPrefixes = ["/dashboard", "/upload", "/settings", "/profile/edit"];
 
 export function SiteFooter() {
+  const pathname = usePathname();
+  const isAppShellRoute = appShellPrefixes.some((prefix) => pathname.startsWith(prefix));
+
+  if (isAppShellRoute) {
+    return null;
+  }
+
   return (
     <footer className="border-t border-white/10 bg-[#07080d]">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 text-sm text-white/60 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr_1fr] lg:px-8">

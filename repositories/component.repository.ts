@@ -22,6 +22,11 @@ export class ComponentRepository {
     return Component.findById(id);
   }
 
+  static async findByIdPopulated(id: string) {
+    await connectToDatabase();
+    return Component.findById(id).populate("userId", authorSelect).lean();
+  }
+
   static async findBySlug(slug: string) {
     await connectToDatabase();
     return Component.findOne({ slug, published: true }).populate("userId", authorSelect);
@@ -56,7 +61,7 @@ export class ComponentRepository {
 
   static async findByUserId(userId: string) {
     await connectToDatabase();
-    return Component.find({ userId, published: true })
+    return Component.find({ userId })
       .sort({ createdAt: -1 })
       .populate("userId", authorSelect)
       .lean();
